@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String         @id @default(uuid())
+  email            String         @unique
+  stripeCustomerId String?        @map("stripe_customer_id")
+  createdAt        DateTime       @default(now()) @map("created_at")
+  apiKeys          ApiKey[]
+  entitlements     Entitlement[]
+  executionLogs    ExecutionLog[]
+
+  @@map("users")
+}
+
+model ApiKey {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  keyHash   String   @map("key_hash")
+  name      String?  @default("Default Key")
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("api_keys")
+}
+
+model Skill {
+  id                    String         @id
+  title                 String
+  description           String?
+  priceMonthly          Decimal?       @default(0.00) @map("price_monthly")
+  pricePerCall          Decimal?       @default(0.00) @map("price_per_call")
+  encryptedSystemPrompt String         @map("encrypted_system_prompt")
+  toolDefinitions       String?        @map("tool_definitions") // SQLite doesn't support JSON, store as stringified JSON
+  isPublic              Boolean?       @default(false) @map("is_public")
+  createdAt             DateTime       @default(now()) @map("created_at")
+  entitlements          Entitlement[]
+  executionLogs         ExecutionLog[]
+
+  @@map("skills")
+}
+
+model Entitlement {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  skillId   String   @map("skill_id")
+  status    String?  @default("active")
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill     Skill    @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, skillId])
+  @@map("entitlements")
+}
+
+model ExecutionLog {
+  id            String   @id @default(uuid())
+  userId        String?  @map("user_id")
+  skillId       String?  @map("skill_id")
+  executionType String?  @map("execution_type")
+  latencyMs     Int?     @map("latency_ms")
+  createdAt     DateTime @default(now()) @map("created_at")
+  user          User?    @relation(fields: [userId], references: [id])
+  skill         Skill?   @relation(fields: [skillId], references: [id])
+
+  @@map("execution_logs")
+}
