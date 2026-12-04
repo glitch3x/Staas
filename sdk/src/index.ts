@@ -6,89 +6,187 @@ export interface StaaSConfig {
   baseUrl?: string;
 }
 
+export interface SkillMetadata {
+  id: string;
+  title: string;
+  description: string | null;
+  pricePerCall?: string | number;
+  toolDefinitions?: string | null;
+  createdAt?: string;
+  _count?: { executionLogs: number };
+}
+
+export interface ExecuteOptions {
+  prompt: string;
+  tools?: unknown;
+}
+
+export interface ExecuteResult {
+  status: string;
+  data?: {
+    output: string;
+    executedPrompt?: string;
+    sanitizedOutput?: boolean;
+    [key: string]: unknown;
+  };
+  error?: string;
+}
+
+function buildZodSchemaFromJsonSchema(inputSchema: any): z.ZodObject<any> {
+  const properties = inputSchema?.properties;
+  if (!properties || typeof properties !== "object") {
+    return z.object({ prompt: z.string().optional() }).passthrough();
+  }
+
+  const requiredSet = new Set<string>(
+    Array.isArray(inputSchema?.required) ? inputSchema.required : []
+  );
+  const shape: Record<string, z.ZodTypeAny> = {};
+
+  for (const [key, prop] of Object.entries<any>(properties)) {
+    let field: z.ZodTypeAny;
+    switch (prop?.type) {
+      case "number":
+      case "integer":
+        field = z.number();
+        break;
+      case "boolean":
+        field = z.boolean();
+        break;
+      case "array":
+        field = z.array(z.any());
+        break;
+      case "object":
+        field = z.record(z.string(), z.any());
+        break;
+      case "string":
+      default:
+        field = z.string();
+        break;
+    }
+
+    if (prop?.description) {
+      field = field.describe(String(prop.description));
+    }
+
+    shape[key] = requiredSet.has(key) ? field : field.optional();
+  }
+
+  return z.object(shape).passthrough();
+}
+
 export class StaaS {
   private apiKey: string;
   private baseUrl: string;
 
   constructor(config: StaaSConfig) {
+    if (!config?.apiKey) {
+      throw new Error("StaaS SDK requires an apiKey");
+    }
     this.apiKey = config.apiKey;
-    // Default to local backend for MVP
-    this.baseUrl = config.baseUrl || "http://localhost:8080";
+    this.baseUrl = (config.baseUrl || "http://localhost:8080").replace(/\/+$/, "");
+  }
+
+  /**
+   * Check backend health status.
+   */
+  async health(): Promise<{ status: string; service: string }> {
+    const res = await fetch(`${this.baseUrl}/health`);
+    if (!res.ok) {
+      throw new Error(`Health check failed: ${res.status} ${res.statusText}`);
+    }
+    return res.json();
+  }
+
+  /**
+   * List all public skills available on the StaaS server.
+   */
+  async listSkills(): Promise<SkillMetadata[]> {
+    const res = await fetch(`${this.baseUrl}/api/skills`);
+    if (!res.ok) {
+      throw new Error(`Failed to fetch StaaS skills: ${res.status} ${res.statusText}`);
+    }
+    return res.json();
+  }
+
+  /**
+   * Fetch metadata for a single skill by ID.
+   */
+  async getSkill(skillId: string): Promise<SkillMetadata> {
+    const res = await fetch(`${this.baseUrl}/api/skills/${encodeURIComponent(skillId)}`);
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || `Failed to fetch skill '${skillId}': ${res.statusText}`);
+    }
+    return res.json();
+  }
+
+  /**
+   * Execute a skill directly in the StaaS sandbox.
+   */
+  async execute(skillId: string, options: ExecuteOptions | string): Promise<ExecuteResult> {
+    const payload =
+      typeof options === "string"
+        ? { skillId, prompt: options }
+        : { skillId, prompt: options.prompt, tools: options.tools };
+
+    const res = await fetch(`${this.baseUrl}/api/execute`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": this.apiKey,
+      },
+      body: JSON.stringify(payload),
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || `Execution failed: ${res.status} ${res.statusText}`);
+    }
+    return data;
   }
 
   /**
    * Fetches the tool schema for the requested skills and builds LangChain compatible tools.
-   * @param skillIds Array of skill IDs to load (e.g. ['solana-audit'])
-   * @returns Array of LangChain DynamicStructuredTool
    */
   async getLangchainTools(skillIds: string[]): Promise<DynamicStructuredTool[]> {
-    // 1. Fetch skill metadata (including JSON schema) from backend
-    // In a production app, we would have a dedicated batch endpoint for this
-    const response = await fetch(`${this.baseUrl}/api/skills`);
-    
-    if (!response.ok) {
-      throw new Error(`Failed to fetch StaaS skills: ${response.statusText}`);
-    }
-
-    const allSkills: any[] = await response.json();
+    const allSkills = await this.listSkills();
     const tools: DynamicStructuredTool[] = [];
 
     for (const skillId of skillIds) {
       const skill = allSkills.find((s) => s.id === skillId);
       if (!skill) {
-        console.warn(`[StaaS] Skill '${skillId}' not found or you do not have access.`);
+        console.warn(`[StaaS] Skill '${skillId}' not found or not public.`);
         continue;
       }
 
-      // 2. Parse the stringified JSON schema from the backend
-      let schemaObj;
+      let schemaObj: any = {};
       try {
-        schemaObj = JSON.parse(skill.toolDefinitions || '{}');
-      } catch (e) {
+        schemaObj = JSON.parse(skill.toolDefinitions || "{}");
+      } catch {
         console.error(`[StaaS] Invalid JSON schema for skill '${skillId}'.`);
         continue;
       }
 
-      // For MVP, we're assuming a simple Zod schema structure.
-      // A more robust implementation would parse the JSON schema into a Zod object dynamically.
-      // E.g., using `json-schema-to-zod`. Here we just use a generic record since we need to pass a Zod schema to Langchain.
-      const genericZodSchema = z.object({ input: z.any().optional() });
+      const zodSchema = buildZodSchemaFromJsonSchema(schemaObj.input);
 
-      // 3. Construct the LangChain Tool
       const tool = new DynamicStructuredTool({
         name: schemaObj.name || skill.id,
         description: schemaObj.description || skill.description || "A StaaS AI Skill",
-        schema: genericZodSchema,
+        schema: zodSchema as any,
         func: async (input: any) => {
-          // 4. When the LLM decides to use this tool, execute it via the StaaS backend API
           try {
-            const execRes = await fetch(`${this.baseUrl}/api/execute`, {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                "x-api-key": this.apiKey
-              },
-              body: JSON.stringify({
-                skillId: skill.id,
-                // Stringify the agent's structured arguments into the prompt field for the sandbox script
-                prompt: JSON.stringify(input)
-              })
+            const result = await this.execute(skill.id, {
+              prompt: typeof input === "string" ? input : JSON.stringify(input),
             });
-
-            if (!execRes.ok) {
-              const errData = await execRes.json().catch(() => ({}));
-              return `Error executing skill: ${errData.error || execRes.statusText}`;
-            }
-
-            const data = await execRes.json();
-            return data.data?.output || JSON.stringify(data);
+            return result.data?.output || JSON.stringify(result);
           } catch (e: any) {
             return `Execution failed: ${e.message}`;
           }
-        }
+        },
       });
 
-      tools.push(tool as any);
+      tools.push(tool);
     }
 
     return tools;

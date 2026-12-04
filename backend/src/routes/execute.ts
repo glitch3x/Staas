@@ -42,9 +42,14 @@ router.post('/', requireApiKey, async (req: AuthenticatedRequest, res: any) => {
     // Here we decrypt the system prompt and pass it securely to a child process
     const startTime = Date.now();
     
-    let decryptedPrompt;
+    let decryptedPrompt = '';
     try {
-      decryptedPrompt = decrypt(skill.encryptedSystemPrompt);
+      if (skill.encryptedSystemPrompt.includes(':')) {
+        decryptedPrompt = decrypt(skill.encryptedSystemPrompt);
+      } else {
+        // Legacy/seeded mock prompt fallback
+        decryptedPrompt = skill.encryptedSystemPrompt;
+      }
     } catch (e) {
       console.error('Decryption failed', e);
       return res.status(500).json({ error: 'Failed to decrypt skill IP' });

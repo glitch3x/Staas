@@ -69,19 +69,64 @@ router.get('/', async (req, res) => {
   try {
     const skills = await prisma.skill.findMany({
       where: { isPublic: true },
+      orderBy: { createdAt: 'desc' },
       select: {
         id: true,
         title: true,
         description: true,
         pricePerCall: true,
         toolDefinitions: true,
-        createdAt: true
+        createdAt: true,
+        _count: {
+          select: { executionLogs: true }
+        }
       }
       // Note: We intentionally do NOT select encryptedSystemPrompt here!
     });
     return res.json(skills);
   } catch (error) {
     return res.status(500).json({ error: 'Failed to fetch skills' });
+  }
+});
+
+// GET /api/skills/:id - Get single public skill details
+router.get('/:id', async (req, res) => {
+  try {
+    const skill = await prisma.skill.findUnique({
+      where: { id: req.params.id },
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        pricePerCall: true,
+        toolDefinitions: true,
+        isPublic: true,
+        createdAt: true,
+        _count: {
+          select: { executionLogs: true }
+        }
+      }
+    });
+    if (!skill) {
+      return res.status(404).json({ error: 'Skill not found' });
+    }
+    return res.json(skill);
+  } catch (error) {
+    return res.status(500).json({ error: 'Failed to fetch skill' });
+  }
+});
+
+// DELETE /api/skills/:id - Delete a skill
+router.delete('/:id', async (req, res) => {
+  try {
+    const existing = await prisma.skill.findUnique({ where: { id: req.params.id } });
+    if (!existing) {
+      return res.status(404).json({ error: 'Skill not found' });
+    }
+    await prisma.skill.delete({ where: { id: req.params.id } });
+    return res.json({ message: 'Skill deleted' });
+  } catch (error) {
+    return res.status(500).json({ error: 'Failed to delete skill' });
   }
 });
 

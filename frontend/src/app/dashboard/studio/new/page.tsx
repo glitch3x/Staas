@@ -14,7 +14,7 @@ export default function CreateSkillPage() {
     description: "",
     pricePerCall: "0.01",
     systemPrompt: "You are an expert Solana auditor...",
-    toolDefinitions: "{\\n  \\"name\\": \\"audit\\",\\n  \\"description\\": \\"Run audit\\"\\n}"
+    toolDefinitions: '{\n  "name": "audit",\n  "description": "Run audit"\n}'
   });
 
   const handleSubmit = async () => {

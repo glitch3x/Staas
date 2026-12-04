@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { Boxes, Zap, Play, ArrowRight, Server, Shield, Code2 } from "lucide-react";
 import Link from "next/link";
 import { useState, useEffect } from "react";
+import Navbar from "@/components/Navbar";
 
 export default function Home() {
   const [skills, setSkills] = useState<any[]>([]);
@@ -22,21 +23,7 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans selection:bg-blue-200">
       {/* Navigation */}
-      <header className="flex items-center justify-between px-8 py-5 border-b border-slate-200/50 bg-white/50 backdrop-blur-md sticky top-0 z-50">
-        <div className="flex items-center gap-2 text-blue-600 font-bold text-xl tracking-tight">
-          <Boxes className="w-6 h-6" />
-          <span>StaaS</span>
-        </div>
-
-        <div className="flex items-center gap-6">
-          <Link href="/signin" className="text-sm font-medium text-slate-600 hover:text-blue-600 transition-colors">
-            Sign In
-          </Link>
-          <Link href="/dashboard" className="px-5 py-2.5 rounded-full bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 shadow-sm shadow-blue-600/20 transition-all hover:shadow-md hover:shadow-blue-600/30">
-            Launch Console
-          </Link>
-        </div>
-      </header>
+      <Navbar />
 
       {/* Hero Section */}
       <main className="relative flex flex-col items-center justify-center pt-32 pb-24 px-4 overflow-hidden">
@@ -171,7 +158,7 @@ export default function Home() {
                       <Code2 className="w-5 h-5" />
                     </div>
                     <span className="text-xs font-semibold px-3 py-1 bg-slate-100 text-slate-600 rounded-full">
-                      ${skill.pricePerCall === 0 ? "Free" : skill.pricePerCall} / call
+                      Public Skill
                     </span>
                   </div>
                   <h3 className="text-xl font-bold text-slate-900 mb-2">{skill.title}</h3>
@@ -179,10 +166,10 @@ export default function Home() {
                     {skill.description || "No description provided."}
                   </p>
                   <div className="pt-4 border-t border-slate-100 flex items-center justify-between mt-auto">
-                    <code className="text-xs font-mono text-slate-400 bg-slate-50 px-2 py-1 rounded">
-                      ID: {skill.id}
-                    </code>
-                    <Link href="/dashboard/connect" className="text-sm font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1">
+                    <Link href={`/skills/${skill.id}`} className="text-xs font-mono text-slate-500 hover:text-blue-600 bg-slate-50 px-2 py-1 rounded">
+                      Try Playground →
+                    </Link>
+                    <Link href={`/dashboard/connect?skill=${encodeURIComponent(skill.id)}`} className="text-sm font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1">
                       Integrate <ArrowRight className="w-4 h-4" />
                     </Link>
                   </div>
@@ -311,44 +298,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Pricing Section */}
-      <section className="py-24 bg-slate-50 relative">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <h2 className="text-3xl font-bold text-slate-900 sm:text-4xl">Simple, usage-based pricing</h2>
-            <p className="mt-4 text-lg text-slate-600">Pay only for what your agents execute.</p>
-          </div>
-          <div className="max-w-md mx-auto bg-white rounded-3xl shadow-xl shadow-slate-200/50 overflow-hidden border border-slate-100">
-            <div className="p-8 text-center border-b border-slate-100">
-              <h3 className="text-xl font-semibold text-slate-900 mb-2">Developer Pro</h3>
-              <div className="flex items-baseline justify-center gap-1">
-                <span className="text-5xl font-extrabold text-slate-900">$0.02</span>
-                <span className="text-slate-500">/ execution</span>
-              </div>
-            </div>
-            <div className="p-8 bg-slate-50/50">
-              <ul className="space-y-4 mb-8">
-                <li className="flex items-center text-slate-700">
-                  <Zap className="w-5 h-5 text-blue-500 mr-3 flex-shrink-0" />
-                  Unlimited Skills
-                </li>
-                <li className="flex items-center text-slate-700">
-                  <Zap className="w-5 h-5 text-blue-500 mr-3 flex-shrink-0" />
-                  Docker & Lambda isolation
-                </li>
-                <li className="flex items-center text-slate-700">
-                  <Zap className="w-5 h-5 text-blue-500 mr-3 flex-shrink-0" />
-                  AES-256 IP Encryption
-                </li>
-              </ul>
-              <Link href="/dashboard" className="block w-full py-3 px-4 bg-slate-900 text-white text-center font-semibold rounded-xl hover:bg-slate-800 transition-colors">
-                Start Building Free
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* Use Cases Section */}
       <section className="py-24 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -417,7 +366,7 @@ export default function Home() {
             <Link href="/dashboard" className="px-8 py-4 rounded-full bg-blue-600 text-white font-semibold hover:bg-blue-700 shadow-lg shadow-blue-600/25 transition-all text-lg">
               Get Started for Free
             </Link>
-            <Link href="#documentation" className="px-8 py-4 rounded-full bg-white text-slate-700 font-semibold border border-slate-200 hover:border-blue-300 hover:text-blue-700 transition-all text-lg">
+            <Link href="/docs" className="px-8 py-4 rounded-full bg-white text-slate-700 font-semibold border border-slate-200 hover:border-blue-300 hover:text-blue-700 transition-all text-lg">
               Read the Docs
             </Link>
           </div>
@@ -432,36 +381,35 @@ export default function Home() {
             <div>
               <h4 className="font-bold text-slate-900 mb-6">Product</h4>
               <ul className="space-y-4 text-sm text-slate-600">
-                <li><Link href="#" className="hover:text-blue-600 flex items-center gap-2"><Boxes className="w-4 h-4 text-slate-400" /> Quick Start</Link></li>
-                <li><Link href="#" className="hover:text-blue-600 flex items-center gap-2"><Zap className="w-4 h-4 text-slate-400" /> How It Works</Link></li>
-                <li><Link href="#" className="hover:text-blue-600 flex items-center gap-2"><Play className="w-4 h-4 text-slate-400" /> SDK Reference</Link></li>
+                <li><Link href="/skills" className="hover:text-blue-600 flex items-center gap-2"><Boxes className="w-4 h-4 text-slate-400" /> Skills Marketplace</Link></li>
+                <li><Link href="/dashboard/studio" className="hover:text-blue-600 flex items-center gap-2"><Play className="w-4 h-4 text-slate-400" /> Creator Studio</Link></li>
               </ul>
             </div>
 
             <div>
               <h4 className="font-bold text-slate-900 mb-6">Docs</h4>
               <ul className="space-y-4 text-sm text-slate-600">
-                <li><Link href="#" className="hover:text-blue-600 flex items-center gap-2"><Boxes className="w-4 h-4 text-slate-400" /> Backend API</Link></li>
-                <li><Link href="#" className="hover:text-blue-600 flex items-center gap-2"><Zap className="w-4 h-4 text-slate-400" /> Environment</Link></li>
-                <li><Link href="#" className="hover:text-blue-600 flex items-center gap-2"><Play className="w-4 h-4 text-slate-400" /> Security</Link></li>
+                <li><Link href="/docs#quickstart" className="hover:text-blue-600 flex items-center gap-2"><Boxes className="w-4 h-4 text-slate-400" /> Quick Start</Link></li>
+                <li><Link href="/docs#sdk" className="hover:text-blue-600 flex items-center gap-2"><Zap className="w-4 h-4 text-slate-400" /> SDK Reference</Link></li>
+                <li><Link href="/docs#security" className="hover:text-blue-600 flex items-center gap-2"><Play className="w-4 h-4 text-slate-400" /> Security</Link></li>
               </ul>
             </div>
 
             <div>
-              <h4 className="font-bold text-slate-900 mb-6">Community</h4>
+              <h4 className="font-bold text-slate-900 mb-6">Console</h4>
               <ul className="space-y-4 text-sm text-slate-600">
-                <li><Link href="#" className="hover:text-blue-600 flex items-center gap-2"><Boxes className="w-4 h-4 text-slate-400" /> GitHub</Link></li>
-                <li><Link href="#" className="hover:text-blue-600 flex items-center gap-2"><Zap className="w-4 h-4 text-slate-400" /> Discord Server</Link></li>
-                <li><Link href="#" className="hover:text-blue-600 flex items-center gap-2"><Play className="w-4 h-4 text-slate-400" /> Twitter / X</Link></li>
+                <li><Link href="/dashboard" className="hover:text-blue-600 flex items-center gap-2"><Boxes className="w-4 h-4 text-slate-400" /> Dashboard</Link></li>
+                <li><Link href="/dashboard/keys" className="hover:text-blue-600 flex items-center gap-2"><Zap className="w-4 h-4 text-slate-400" /> API Keys</Link></li>
+                <li><Link href="/dashboard/connect" className="hover:text-blue-600 flex items-center gap-2"><Play className="w-4 h-4 text-slate-400" /> Connect Skills</Link></li>
               </ul>
             </div>
 
             <div>
               <h4 className="font-bold text-slate-900 mb-6">Company</h4>
               <ul className="space-y-4 text-sm text-slate-600">
-                <li><Link href="#" className="hover:text-blue-600">Developer Guide</Link></li>
-                <li><Link href="#" className="hover:text-blue-600">Hosted API</Link></li>
-                <li><Link href="#" className="hover:text-blue-600">All docs</Link></li>
+                <li><Link href="/about" className="hover:text-blue-600">About</Link></li>
+                <li><Link href="/signin" className="hover:text-blue-600">Sign In</Link></li>
+                <li><Link href="/docs" className="hover:text-blue-600">All docs</Link></li>
               </ul>
             </div>
 
