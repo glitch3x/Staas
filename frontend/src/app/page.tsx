@@ -5,12 +5,13 @@ import { Boxes, Zap, Play, ArrowRight, Server, Shield, Code2 } from "lucide-reac
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import Navbar from "@/components/Navbar";
+import { API_BASE_URL } from "@/lib/api";
 
 export default function Home() {
   const [skills, setSkills] = useState<any[]>([]);
 
   useEffect(() => {
-    fetch("http://localhost:8080/api/skills")
+    fetch(`${API_BASE_URL}/api/skills`)
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data)) {

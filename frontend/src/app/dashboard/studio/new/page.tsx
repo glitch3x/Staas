@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ArrowRight, ShieldCheck, CheckCircle2, Lock, Code2 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { API_BASE_URL } from "@/lib/api";
 
 export default function CreateSkillPage() {
   const router = useRouter();
@@ -20,7 +21,7 @@ export default function CreateSkillPage() {
   const handleSubmit = async () => {
     setIsSubmitting(true);
     try {
-      const res = await fetch("http://localhost:8080/api/skills", {
+      const res = await fetch(`${API_BASE_URL}/api/skills`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(formData)
