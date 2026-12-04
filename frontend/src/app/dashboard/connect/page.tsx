@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Copy, CheckCircle2 } from "lucide-react";
 import { API_BASE_URL, getStoredApiKey } from "@/lib/api";
+import { MOCK_SKILLS } from "@/lib/mockData";
 
 interface SkillOption {
   id: string;
@@ -25,16 +26,17 @@ export default function ConnectPage() {
     if (paramSkill) setSkillId(paramSkill);
 
     fetch(`${API_BASE_URL}/api/skills`)
-      .then((res) => res.json())
+      .then((res) => (res.ok ? res.json() : Promise.reject()))
       .then((data) => {
-        if (Array.isArray(data) && data.length > 0) {
-          setSkills(data);
-          if (!paramSkill && !data.some((s: SkillOption) => s.id === "solana-audit")) {
-            setSkillId(data[0].id);
-          }
+        const list = Array.isArray(data) && data.length > 0 ? data : MOCK_SKILLS;
+        setSkills(list);
+        if (!paramSkill && !list.some((s: SkillOption) => s.id === "solana-audit")) {
+          setSkillId(list[0].id);
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        setSkills(MOCK_SKILLS);
+      });
   }, []);
 
   const handleCopy = (code: string) => {

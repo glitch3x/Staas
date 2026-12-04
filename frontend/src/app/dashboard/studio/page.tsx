@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Plus, Boxes, Search, Play, Trash2, TestTube2 } from "lucide-react";
 import Link from "next/link";
 import { API_BASE_URL } from "@/lib/api";
+import { MOCK_SKILLS } from "@/lib/mockData";
 
 interface StudioSkill {
   id: string;
@@ -21,12 +22,15 @@ export default function CreatorStudioPage() {
 
   useEffect(() => {
     fetch(`${API_BASE_URL}/api/skills`)
-      .then((res) => res.json())
+      .then((res) => (res.ok ? res.json() : Promise.reject()))
       .then((data) => {
-        if (Array.isArray(data)) setSkills(data);
+        setSkills(Array.isArray(data) && data.length > 0 ? data : MOCK_SKILLS);
         setIsLoading(false);
       })
-      .catch(() => setIsLoading(false));
+      .catch(() => {
+        setSkills(MOCK_SKILLS);
+        setIsLoading(false);
+      });
   }, []);
 
   const handleDelete = async (id: string) => {

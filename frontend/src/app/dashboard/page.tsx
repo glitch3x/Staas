@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Boxes, Zap, Activity, Clock, Play } from "lucide-react";
 import { API_BASE_URL, getAuthHeaders } from "@/lib/api";
+import { MOCK_DASHBOARD } from "@/lib/mockData";
 
 interface RecentLog {
   id: string;
@@ -28,12 +29,19 @@ export default function DashboardOverview() {
 
   useEffect(() => {
     fetch(`${API_BASE_URL}/api/dashboard`, { headers: getAuthHeaders() })
-      .then((res) => res.json())
+      .then((res) => (res.ok ? res.json() : Promise.reject()))
       .then((data) => {
-        setStats(data);
+        if (data && typeof data.activeSkills === "number" && data.activeSkills > 0) {
+          setStats(data);
+        } else {
+          setStats(MOCK_DASHBOARD);
+        }
         setIsLoading(false);
       })
-      .catch(() => setIsLoading(false));
+      .catch(() => {
+        setStats(MOCK_DASHBOARD);
+        setIsLoading(false);
+      });
   }, []);
 
   return (

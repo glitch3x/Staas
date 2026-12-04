@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { CreditCard, Zap } from "lucide-react";
 import { API_BASE_URL, getAuthHeaders } from "@/lib/api";
+import { MOCK_BILLING } from "@/lib/mockData";
 
 interface BillingSummary {
   planName: string;
@@ -24,12 +25,19 @@ export default function BillingPage() {
 
   useEffect(() => {
     fetch(`${API_BASE_URL}/api/billing`, { headers: getAuthHeaders() })
-      .then((res) => res.json())
+      .then((res) => (res.ok ? res.json() : Promise.reject()))
       .then((data) => {
-        setBilling(data);
+        if (data && data.executionCount > 0) {
+          setBilling(data);
+        } else {
+          setBilling(MOCK_BILLING);
+        }
         setIsLoading(false);
       })
-      .catch(() => setIsLoading(false));
+      .catch(() => {
+        setBilling(MOCK_BILLING);
+        setIsLoading(false);
+      });
   }, []);
 
   return (

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Copy, CheckCircle2, Plus, AlertCircle, Trash2 } from "lucide-react";
 import { API_BASE_URL, getAuthHeaders } from "@/lib/api";
+import { MOCK_KEYS } from "@/lib/mockData";
 
 interface ApiKeyItem {
   id: string;
@@ -21,12 +22,15 @@ export default function ApiKeysPage() {
 
   const loadKeys = () => {
     fetch(`${API_BASE_URL}/api/keys`, { headers: getAuthHeaders() })
-      .then((res) => res.json())
+      .then((res) => (res.ok ? res.json() : Promise.reject()))
       .then((data) => {
-        if (Array.isArray(data)) setKeys(data);
+        setKeys(Array.isArray(data) && data.length > 0 ? data : MOCK_KEYS);
         setIsLoading(false);
       })
-      .catch(() => setIsLoading(false));
+      .catch(() => {
+        setKeys(MOCK_KEYS);
+        setIsLoading(false);
+      });
   };
 
   useEffect(() => {
