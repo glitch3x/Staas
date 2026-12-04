@@ -5,6 +5,7 @@ import skillsRouter from './routes/skills';
 import authRouter from './routes/auth';
 import keysRouter from './routes/keys';
 import dashboardRouter from './routes/dashboard';
+import { ensureSeeded } from './seedDefault';
 
 const app = express();
 const PORT = process.env.PORT || 8080;
@@ -32,6 +33,7 @@ app.use('/api/skills', skillsRouter);
 // Sandbox Execution Engine Integration
 app.use('/api/execute', executeRouter);
 
-app.listen(PORT, () => {
+app.listen(PORT, async () => {
+  await ensureSeeded();
   console.log(`🚀 Server ready at: http://localhost:${PORT}`);
 });
